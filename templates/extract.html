@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extract Invoice — InvoiceAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: { DEFAULT: '#4f46e5', light: '#6366f1', dark: '#3730a3' } },
+        },
+      },
+    };
+  </script>
+  <style>
+    .tab-active { background: #4f46e5; color: white; }
+    .tab-inactive { background: transparent; color: #64748b; }
+    .tab-inactive:hover { color: #4f46e5; }
+    textarea { resize: vertical; }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .result-fade { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .drop-active { border-color: #4f46e5; background: #eef2ff; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen antialiased">
+
+  <!-- Nav -->
+  <nav class="bg-white border-b border-slate-100 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 font-bold text-lg">
+        <span class="w-7 h-7 rounded-md bg-brand flex items-center justify-center text-white text-xs font-black">AI</span>
+        InvoiceAI
+      </a>
+      <div class="flex items-center gap-3">
+        <a href="/" class="text-sm text-slate-500 hover:text-brand transition-colors">← Back to home</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="grid lg:grid-cols-2 gap-6 items-start">
+
+      <!-- Left: Input panel -->
+      <div class="space-y-4">
+
+        <!-- API Key -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <label class="block text-sm font-semibold text-slate-700 mb-2">
+            Anthropic API Key
+            <span class="text-slate-400 font-normal ml-1">— stored only in your browser</span>
+          </label>
+          <div class="relative">
+            <input
+              id="apiKey"
+              type="password"
+              placeholder="sk-ant-..."
+              class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition pr-24"
+            />
+            <button
+              onclick="toggleKey()"
+              id="toggleKeyBtn"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-brand font-medium transition-colors"
+            >Show</button>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Get your key at <a href="https://console.anthropic.com/keys" target="_blank" class="text-brand hover:underline">console.anthropic.com</a>
+          </p>
+        </div>
+
+        <!-- Input tabs -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="flex border-b border-slate-100 p-1 gap-1 bg-slate-50">
+            <button id="tabText" onclick="switchTab('text')" class="tab-active flex-1 text-sm font-semibold py-2 rounded-lg transition-all">
+              Paste Text
+            </button>
+            <button id="tabImage" onclick="switchTab('image')" class="tab-inactive flex-1 text-sm font-semibold py-2 rounded-lg transition-all">
+              Upload Image
+            </button>
+          </div>
+
+          <!-- Text tab -->
+          <div id="panelText" class="p-5">
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Invoice text</label>
+            <textarea
+              id="invoiceText"
+              rows="14"
+              placeholder="Paste your invoice here...
+
+Example:
+INVOICE #INV-2024-0042
+From: Acme Corp, 123 Main St, NY 10001
+To: Globex Corp
+
+Date: March 1, 2024
+Due: March 31, 2024
+
+Items:
+- Web Design Services: 40hrs × $75 = $3,000
+- Annual Hosting: $1,250
+
+Subtotal: $4,250
+Tax (8%): $340
+Total Due: $4,590"
+              class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition font-mono"
+            ></textarea>
+          </div>
+
+          <!-- Image tab -->
+          <div id="panelImage" class="p-5 hidden">
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Invoice image</label>
+            <div
+              id="dropZone"
+              onclick="document.getElementById('fileInput').click()"
+              class="border-2 border-dashed border-slate-200 rounded-xl p-10 text-center cursor-pointer transition-all hover:border-brand hover:bg-indigo-50/50"
+            >
+              <div class="text-4xl mb-3">🖼️</div>
+              <p class="font-semibold text-slate-700 mb-1">Drop image here or click to browse</p>
+              <p class="text-xs text-slate-400">PNG, JPG, GIF, WEBP — Max 5MB</p>
+              <p id="fileName" class="mt-3 text-sm text-brand font-medium hidden"></p>
+            </div>
+            <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
+          </div>
+
+          <!-- Extract button -->
+          <div class="px-5 pb-5">
+            <button
+              id="extractBtn"
+              onclick="extract()"
+              class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3.5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              Extract Invoice Data
+            </button>
+            <div id="errorBox" class="hidden mt-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3"></div>
+          </div>
+        </div>
+
+        <!-- Sample invoice for quick demo -->
+        <button
+          onclick="loadSample()"
+          class="w-full text-sm text-slate-500 hover:text-brand border border-dashed border-slate-200 hover:border-brand rounded-xl py-3 transition-colors"
+        >
+          Load sample invoice to try it out →
+        </button>
+
+      </div>
+
+      <!-- Right: Results panel -->
+      <div id="resultsPanel" class="hidden result-fade space-y-4">
+
+        <!-- Success badge + export -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-emerald-600 font-semibold text-sm bg-emerald-50 px-4 py-2 rounded-full">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+            </svg>
+            Extracted successfully
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportCSV()" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-lg transition-colors">
+              CSV
+            </button>
+            <button onclick="exportJSON()" class="text-sm bg-brand hover:bg-brand-dark text-white font-semibold px-4 py-2 rounded-lg transition-colors">
+              JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs: Formatted / JSON -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="flex border-b border-slate-100 p-1 gap-1 bg-slate-50">
+            <button id="resTabFormatted" onclick="switchResTab('formatted')" class="tab-active flex-1 text-sm font-semibold py-2 rounded-lg transition-all">
+              Formatted
+            </button>
+            <button id="resTabJson" onclick="switchResTab('json')" class="tab-inactive flex-1 text-sm font-semibold py-2 rounded-lg transition-all">
+              Raw JSON
+            </button>
+          </div>
+
+          <!-- Formatted view -->
+          <div id="resFormatted" class="p-5 space-y-5">
+
+            <!-- Summary cards -->
+            <div class="grid grid-cols-2 gap-3" id="summaryCards"></div>
+
+            <!-- Line items -->
+            <div id="lineItemsSection" class="hidden">
+              <h3 class="font-semibold text-slate-700 text-sm mb-3">Line Items</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-100">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 text-left">
+                    <tr>
+                      <th class="px-4 py-2.5 text-xs font-semibold text-slate-500">Description</th>
+                      <th class="px-4 py-2.5 text-xs font-semibold text-slate-500 text-right">Qty</th>
+                      <th class="px-4 py-2.5 text-xs font-semibold text-slate-500 text-right">Unit Price</th>
+                      <th class="px-4 py-2.5 text-xs font-semibold text-slate-500 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lineItemsBody" class="divide-y divide-slate-50 text-slate-700"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Totals -->
+            <div id="totalsSection" class="hidden">
+              <h3 class="font-semibold text-slate-700 text-sm mb-3">Totals</h3>
+              <div class="bg-slate-50 rounded-xl p-4 space-y-2 text-sm" id="totalsBody"></div>
+            </div>
+
+            <!-- Vendor / Customer / Payment details -->
+            <div class="grid md:grid-cols-2 gap-4">
+              <div id="vendorSection" class="hidden">
+                <h3 class="font-semibold text-slate-700 text-sm mb-2">Vendor</h3>
+                <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-1" id="vendorBody"></div>
+              </div>
+              <div id="customerSection" class="hidden">
+                <h3 class="font-semibold text-slate-700 text-sm mb-2">Customer</h3>
+                <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-1" id="customerBody"></div>
+              </div>
+            </div>
+
+            <div id="paymentSection" class="hidden">
+              <h3 class="font-semibold text-slate-700 text-sm mb-2">Payment Details</h3>
+              <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-1" id="paymentBody"></div>
+            </div>
+
+          </div>
+
+          <!-- JSON view -->
+          <div id="resJson" class="hidden p-5">
+            <pre id="jsonOutput" class="bg-slate-900 text-emerald-400 rounded-xl p-5 text-xs overflow-x-auto font-mono leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Empty state -->
+      <div id="emptyState" class="hidden lg:flex flex-col items-center justify-center text-center py-20">
+        <div class="text-6xl mb-5">📄</div>
+        <h3 class="text-xl font-bold text-slate-700 mb-2">Results will appear here</h3>
+        <p class="text-slate-400 text-sm max-w-xs">Paste your invoice text or upload an image, then click Extract.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let extractedData = null;
+    let currentTab = 'text';
+    let selectedFile = null;
+
+    // Show empty state on large screens
+    if (window.innerWidth >= 1024) {
+      document.getElementById('emptyState').classList.remove('hidden');
+    }
+
+    // Persist API key
+    const keyInput = document.getElementById('apiKey');
+    const saved = localStorage.getItem('invoiceai_key');
+    if (saved) keyInput.value = saved;
+    keyInput.addEventListener('input', () => localStorage.setItem('invoiceai_key', keyInput.value));
+
+    function toggleKey() {
+      const inp = document.getElementById('apiKey');
+      const btn = document.getElementById('toggleKeyBtn');
+      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Hide'; }
+      else { inp.type = 'password'; btn.textContent = 'Show'; }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabText').className = tab === 'text' ? 'tab-active flex-1 text-sm font-semibold py-2 rounded-lg transition-all' : 'tab-inactive flex-1 text-sm font-semibold py-2 rounded-lg transition-all';
+      document.getElementById('tabImage').className = tab === 'image' ? 'tab-active flex-1 text-sm font-semibold py-2 rounded-lg transition-all' : 'tab-inactive flex-1 text-sm font-semibold py-2 rounded-lg transition-all';
+      document.getElementById('panelText').classList.toggle('hidden', tab !== 'text');
+      document.getElementById('panelImage').classList.toggle('hidden', tab !== 'image');
+    }
+
+    function switchResTab(tab) {
+      document.getElementById('resTabFormatted').className = tab === 'formatted' ? 'tab-active flex-1 text-sm font-semibold py-2 rounded-lg transition-all' : 'tab-inactive flex-1 text-sm font-semibold py-2 rounded-lg transition-all';
+      document.getElementById('resTabJson').className = tab === 'json' ? 'tab-active flex-1 text-sm font-semibold py-2 rounded-lg transition-all' : 'tab-inactive flex-1 text-sm font-semibold py-2 rounded-lg transition-all';
+      document.getElementById('resFormatted').classList.toggle('hidden', tab !== 'formatted');
+      document.getElementById('resJson').classList.toggle('hidden', tab !== 'json');
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const nameEl = document.getElementById('fileName');
+      nameEl.textContent = `✓ ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      nameEl.classList.remove('hidden');
+      document.getElementById('dropZone').classList.add('border-brand', 'bg-indigo-50');
+    }
+
+    // Drag and drop
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        selectedFile = file;
+        document.getElementById('fileInput').files = e.dataTransfer.files;
+        const nameEl = document.getElementById('fileName');
+        nameEl.textContent = `✓ ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        nameEl.classList.remove('hidden');
+      }
+    });
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').classList.add('hidden');
+    }
+
+    async function extract() {
+      hideError();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const text = document.getElementById('invoiceText').value.trim();
+
+      if (!apiKey) { showError('Please enter your Anthropic API key above.'); return; }
+
+      const btn = document.getElementById('extractBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Extracting...';
+
+      const formData = new FormData();
+      formData.append('api_key', apiKey);
+
+      if (currentTab === 'image' && selectedFile) {
+        formData.append('file', selectedFile);
+      } else {
+        if (!text) { showError('Please paste invoice text or switch to image upload.'); btn.disabled = false; btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> Extract Invoice Data'; return; }
+        formData.append('text', text);
+      }
+
+      try {
+        const resp = await fetch('/api/extract', { method: 'POST', body: formData });
+        const json = await resp.json();
+        if (!resp.ok || json.error) { showError(json.error || 'Extraction failed. Please try again.'); return; }
+        extractedData = json.data;
+        renderResults(extractedData);
+      } catch (e) {
+        showError('Network error. Please check your connection and try again.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> Extract Invoice Data';
+      }
+    }
+
+    function val(v) { return v && v !== 'null' && v !== null ? v : null; }
+    function fmt(v) { return val(v) ? String(v) : '—'; }
+    function money(v) {
+      const n = parseFloat(v);
+      return (!isNaN(n) && n !== 0) ? `$${n.toFixed(2)}` : null;
+    }
+
+    function renderResults(data) {
+      // Summary cards
+      const inv = data.invoice || {};
+      const tot = data.totals || {};
+      const ven = data.vendor || {};
+      const cards = [
+        { label: 'Vendor', value: val(ven.name), color: 'indigo' },
+        { label: 'Invoice #', value: val(inv.number), color: 'purple' },
+        { label: 'Date', value: val(inv.date), color: 'blue' },
+        { label: 'Due Date', value: val(inv.due_date), color: 'amber' },
+        { label: 'Total', value: money(tot.total), color: 'emerald' },
+        { label: 'Currency', value: val(inv.currency), color: 'slate' },
+      ].filter(c => c.value);
+
+      const colorMap = {
+        indigo: 'bg-indigo-50 text-indigo-400',
+        purple: 'bg-purple-50 text-purple-400',
+        blue: 'bg-blue-50 text-blue-400',
+        amber: 'bg-amber-50 text-amber-500',
+        emerald: 'bg-emerald-50 text-emerald-500',
+        slate: 'bg-slate-100 text-slate-500',
+      };
+
+      document.getElementById('summaryCards').innerHTML = cards.map(c => `
+        <div class="${colorMap[c.color].split(' ')[0]} rounded-xl p-4">
+          <p class="text-xs font-medium ${colorMap[c.color].split(' ')[1]} mb-1">${c.label}</p>
+          <p class="font-semibold text-slate-800 text-sm truncate">${c.value}</p>
+        </div>
+      `).join('');
+
+      // Line items
+      const items = data.line_items || [];
+      if (items.length > 0) {
+        document.getElementById('lineItemsSection').classList.remove('hidden');
+        document.getElementById('lineItemsBody').innerHTML = items.map(it => `
+          <tr>
+            <td class="px-4 py-2.5">${fmt(it.description)}</td>
+            <td class="px-4 py-2.5 text-right text-slate-500">${fmt(it.quantity)}</td>
+            <td class="px-4 py-2.5 text-right text-slate-500">${money(it.unit_price) || fmt(it.unit_price)}</td>
+            <td class="px-4 py-2.5 text-right font-medium">${money(it.total) || fmt(it.total)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Totals
+      const totRows = [
+        ['Subtotal', money(tot.subtotal)],
+        ['Discount', money(tot.discount)],
+        ['Tax Rate', val(tot.tax_rate)],
+        ['Tax', money(tot.tax)],
+        ['Shipping', money(tot.shipping)],
+      ].filter(r => r[1]);
+
+      if (totRows.length > 0 || money(tot.total)) {
+        document.getElementById('totalsSection').classList.remove('hidden');
+        document.getElementById('totalsBody').innerHTML =
+          totRows.map(r => `
+            <div class="flex justify-between"><span class="text-slate-500">${r[0]}</span><span>${r[1]}</span></div>
+          `).join('') +
+          (money(tot.total) ? `<div class="flex justify-between font-bold text-slate-800 pt-2 border-t border-slate-200 mt-2"><span>Total</span><span>${money(tot.total)}</span></div>` : '');
+      }
+
+      // Vendor
+      const venRows = [ven.address, ven.phone, ven.email, ven.website].filter(v => val(v));
+      if (val(ven.name) || venRows.length) {
+        document.getElementById('vendorSection').classList.remove('hidden');
+        document.getElementById('vendorBody').innerHTML =
+          (val(ven.name) ? `<p class="font-semibold text-slate-800">${ven.name}</p>` : '') +
+          venRows.map(v => `<p>${v}</p>`).join('');
+      }
+
+      // Customer
+      const cust = data.customer || {};
+      const custRows = [cust.address, cust.phone, cust.email].filter(v => val(v));
+      if (val(cust.name) || custRows.length) {
+        document.getElementById('customerSection').classList.remove('hidden');
+        document.getElementById('customerBody').innerHTML =
+          (val(cust.name) ? `<p class="font-semibold text-slate-800">${cust.name}</p>` : '') +
+          custRows.map(v => `<p>${v}</p>`).join('');
+      }
+
+      // Payment
+      const pay = data.payment || {};
+      const payRows = [
+        ['Method', val(pay.method)],
+        ['Terms', val(pay.terms)],
+        ['Bank / Account', val(pay.bank_account)],
+        ['Notes', val(pay.notes)],
+      ].filter(r => r[1]);
+      if (payRows.length) {
+        document.getElementById('paymentSection').classList.remove('hidden');
+        document.getElementById('paymentBody').innerHTML = payRows.map(r =>
+          `<div class="flex gap-2"><span class="text-slate-400 w-28 flex-shrink-0">${r[0]}</span><span>${r[1]}</span></div>`
+        ).join('');
+      }
+
+      // JSON
+      document.getElementById('jsonOutput').textContent = JSON.stringify(data, null, 2);
+
+      // Show results
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('resultsPanel').classList.remove('hidden');
+      document.getElementById('resultsPanel').classList.add('result-fade');
+    }
+
+    async function exportCSV() {
+      if (!extractedData) return;
+      const resp = await fetch('/api/export/csv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: extractedData }),
+      });
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'invoice_data.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      if (!extractedData) return;
+      const blob = new Blob([JSON.stringify(extractedData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'invoice_data.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadSample() {
+      switchTab('text');
+      document.getElementById('invoiceText').value = `INVOICE
+
+Vendor: Bright Studio LLC
+Address: 450 Park Ave, Suite 12, New York, NY 10022
+Phone: (212) 555-0192
+Email: billing@brightstudio.io
+
+Bill To:
+GreenLeaf Technologies Inc.
+780 Market Street, San Francisco, CA 94102
+
+Invoice Number: INV-2024-0089
+Invoice Date: February 14, 2024
+Due Date: March 15, 2024
+PO Number: PO-GL-4421
+Currency: USD
+
+Services:
+
+1. UX/UI Design — Mobile App Redesign
+   Quantity: 60 hours @ $95.00/hr
+   Total: $5,700.00
+
+2. Prototype Development (Figma)
+   Quantity: 1 deliverable @ $2,500.00
+   Total: $2,500.00
+
+3. User Testing & Research Report
+   Quantity: 1 report @ $1,200.00
+   Total: $1,200.00
+
+4. Project Management
+   Quantity: 12 hours @ $65.00/hr
+   Total: $780.00
+
+Subtotal:       $10,180.00
+Discount (5%):     -$509.00
+Tax (8.875%):      $856.86
+Total Due:      $10,527.86
+
+Payment Terms: Net 30
+Payment Method: Wire Transfer / ACH
+Bank: Chase Bank
+Account: 0042-8817-2200
+Routing: 021000021
+
+Notes: Thank you for your business! Please reference invoice number INV-2024-0089 with your payment.`;
+    }
+  </script>
+</body>
+</html>

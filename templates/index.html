@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InvoiceAI — Extract Invoice Data in Seconds</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#4f46e5', light: '#6366f1', dark: '#3730a3' },
+          },
+          animation: {
+            'fade-up': 'fadeUp 0.6s ease-out forwards',
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(24px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .gradient-text {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-gradient {
+      background: radial-gradient(ellipse at 60% 0%, rgba(99,102,241,0.15) 0%, transparent 70%),
+                  radial-gradient(ellipse at 10% 80%, rgba(124,58,237,0.10) 0%, transparent 60%);
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(79,70,229,0.15);
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-800 antialiased">
+
+  <!-- Nav -->
+  <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-slate-100">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 font-bold text-xl">
+        <span class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center text-white text-sm font-black">AI</span>
+        InvoiceAI
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-600">
+        <a href="#how-it-works" class="hover:text-brand transition-colors">How it works</a>
+        <a href="#features" class="hover:text-brand transition-colors">Features</a>
+        <a href="#pricing" class="hover:text-brand transition-colors">Pricing</a>
+      </div>
+      <a href="/extract" class="bg-brand hover:bg-brand-dark text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">
+        Try free →
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero-gradient pt-20 pb-28 px-6">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-8 animate-fade-up">
+        <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+        Powered by Claude AI
+      </div>
+      <h1 class="text-5xl md:text-6xl font-extrabold leading-tight mb-6 animate-fade-up" style="animation-delay:0.1s">
+        Extract invoice data<br>
+        <span class="gradient-text">in seconds, not hours</span>
+      </h1>
+      <p class="text-xl text-slate-500 max-w-2xl mx-auto mb-10 animate-fade-up" style="animation-delay:0.2s">
+        Paste any invoice or upload an image — InvoiceAI pulls out every field instantly.
+        Vendor, line items, totals, dates. Export to CSV or JSON. Done.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center animate-fade-up" style="animation-delay:0.3s">
+        <a href="/extract" class="bg-brand hover:bg-brand-dark text-white font-semibold px-8 py-4 rounded-xl text-lg transition-colors shadow-lg shadow-indigo-200">
+          Extract your first invoice free
+        </a>
+        <a href="#how-it-works" class="border border-slate-200 hover:border-brand text-slate-700 hover:text-brand font-semibold px-8 py-4 rounded-xl text-lg transition-colors">
+          See how it works
+        </a>
+      </div>
+      <p class="text-sm text-slate-400 mt-5">No credit card required · Bring your own API key · Works in 30 seconds</p>
+    </div>
+
+    <!-- Mock result card -->
+    <div class="max-w-3xl mx-auto mt-16 animate-fade-up" style="animation-delay:0.4s">
+      <div class="bg-white rounded-2xl shadow-2xl shadow-slate-200 border border-slate-100 overflow-hidden">
+        <div class="bg-slate-50 border-b border-slate-100 px-6 py-3 flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-red-400"></span>
+          <span class="w-3 h-3 rounded-full bg-yellow-400"></span>
+          <span class="w-3 h-3 rounded-full bg-green-400"></span>
+          <span class="ml-4 text-xs text-slate-400 font-mono">invoiceai.app/extract</span>
+        </div>
+        <div class="p-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-indigo-50 rounded-xl p-4">
+            <p class="text-xs text-indigo-400 font-medium mb-1">Vendor</p>
+            <p class="font-semibold text-slate-800 text-sm">Acme Corp</p>
+          </div>
+          <div class="bg-purple-50 rounded-xl p-4">
+            <p class="text-xs text-purple-400 font-medium mb-1">Invoice #</p>
+            <p class="font-semibold text-slate-800 text-sm">INV-20240301</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-4">
+            <p class="text-xs text-emerald-500 font-medium mb-1">Total</p>
+            <p class="font-semibold text-slate-800 text-sm">$4,250.00</p>
+          </div>
+          <div class="bg-amber-50 rounded-xl p-4">
+            <p class="text-xs text-amber-500 font-medium mb-1">Due Date</p>
+            <p class="font-semibold text-slate-800 text-sm">Mar 31, 2024</p>
+          </div>
+        </div>
+        <div class="px-6 pb-6">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-slate-100 text-left text-xs text-slate-400 font-medium">
+                <th class="pb-2">Description</th>
+                <th class="pb-2 text-right">Qty</th>
+                <th class="pb-2 text-right">Unit Price</th>
+                <th class="pb-2 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody class="text-slate-700">
+              <tr class="border-b border-slate-50">
+                <td class="py-2">Web Design Services</td>
+                <td class="py-2 text-right">40</td>
+                <td class="py-2 text-right">$75.00</td>
+                <td class="py-2 text-right">$3,000.00</td>
+              </tr>
+              <tr>
+                <td class="py-2">Hosting (annual)</td>
+                <td class="py-2 text-right">1</td>
+                <td class="py-2 text-right">$1,250.00</td>
+                <td class="py-2 text-right">$1,250.00</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="mt-4 flex justify-between items-center">
+            <span class="inline-flex items-center gap-1.5 text-xs text-emerald-600 font-medium bg-emerald-50 px-3 py-1.5 rounded-full">
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+              Extracted in 1.4s
+            </span>
+            <div class="flex gap-2">
+              <button class="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg font-medium">Export CSV</button>
+              <button class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg font-medium">Export JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Social proof -->
+  <section class="bg-slate-50 py-8 px-6 border-y border-slate-100">
+    <div class="max-w-4xl mx-auto flex flex-wrap justify-center gap-10 text-center">
+      <div>
+        <p class="text-3xl font-bold text-brand">98%</p>
+        <p class="text-sm text-slate-500 mt-1">extraction accuracy</p>
+      </div>
+      <div>
+        <p class="text-3xl font-bold text-brand">&lt; 2s</p>
+        <p class="text-sm text-slate-500 mt-1">average processing time</p>
+      </div>
+      <div>
+        <p class="text-3xl font-bold text-brand">20+</p>
+        <p class="text-sm text-slate-500 mt-1">extracted fields</p>
+      </div>
+      <div>
+        <p class="text-3xl font-bold text-brand">Any</p>
+        <p class="text-sm text-slate-500 mt-1">invoice format</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how-it-works" class="py-24 px-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold mb-4">Three steps. That's it.</h2>
+        <p class="text-slate-500 text-lg">No integrations, no training data, no setup time.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="card-hover bg-white border border-slate-100 rounded-2xl p-8 shadow-sm text-center">
+          <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-5 text-2xl">📋</div>
+          <div class="text-xs font-bold text-indigo-400 uppercase tracking-wide mb-2">Step 1</div>
+          <h3 class="text-xl font-bold mb-3">Paste or Upload</h3>
+          <p class="text-slate-500">Copy-paste invoice text, or drop in a photo/screenshot. Works with any format from any vendor.</p>
+        </div>
+        <div class="card-hover bg-white border border-slate-100 rounded-2xl p-8 shadow-sm text-center">
+          <div class="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-5 text-2xl">🤖</div>
+          <div class="text-xs font-bold text-purple-400 uppercase tracking-wide mb-2">Step 2</div>
+          <h3 class="text-xl font-bold mb-3">AI Extracts</h3>
+          <p class="text-slate-500">Claude reads and understands the invoice — vendor, line items, totals, tax, payment terms — all of it.</p>
+        </div>
+        <div class="card-hover bg-white border border-slate-100 rounded-2xl p-8 shadow-sm text-center">
+          <div class="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-5 text-2xl">📥</div>
+          <div class="text-xs font-bold text-emerald-500 uppercase tracking-wide mb-2">Step 3</div>
+          <h3 class="text-xl font-bold mb-3">Export & Use</h3>
+          <p class="text-slate-500">Download as CSV to drop into QuickBooks, Xero, or Excel. Or grab the JSON for your own pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="bg-slate-50 py-24 px-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold mb-4">Built for accuracy</h2>
+        <p class="text-slate-500 text-lg">Not a regex. Not a template. Real AI that reads like a human.</p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="card-hover bg-white rounded-2xl p-7 border border-slate-100 shadow-sm flex gap-5">
+          <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-lg">🌍</div>
+          <div>
+            <h3 class="font-bold text-lg mb-1">Any language, any format</h3>
+            <p class="text-slate-500 text-sm">English, Spanish, German, French — InvoiceAI handles invoices in 50+ languages with the same accuracy.</p>
+          </div>
+        </div>
+        <div class="card-hover bg-white rounded-2xl p-7 border border-slate-100 shadow-sm flex gap-5">
+          <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-lg">🔒</div>
+          <div>
+            <h3 class="font-bold text-lg mb-1">Your data, your key</h3>
+            <p class="text-slate-500 text-sm">We never store your invoices. Bring your own Anthropic API key — your data flows directly from your browser to Claude.</p>
+          </div>
+        </div>
+        <div class="card-hover bg-white rounded-2xl p-7 border border-slate-100 shadow-sm flex gap-5">
+          <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-lg">⚡</div>
+          <div>
+            <h3 class="font-bold text-lg mb-1">20+ fields extracted</h3>
+            <p class="text-slate-500 text-sm">Vendor info, customer info, invoice number, dates, line items, quantities, prices, tax, discounts, payment terms.</p>
+          </div>
+        </div>
+        <div class="card-hover bg-white rounded-2xl p-7 border border-slate-100 shadow-sm flex gap-5">
+          <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-lg">🖼️</div>
+          <div>
+            <h3 class="font-bold text-lg mb-1">Image support</h3>
+            <p class="text-slate-500 text-sm">Upload a photo of a paper invoice or a screenshot. Claude's vision understands images just as well as text.</p>
+          </div>
+        </div>
+        <div class="card-hover bg-white rounded-2xl p-7 border border-slate-100 shadow-sm flex gap-5">
+          <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-lg">📊</div>
+          <div>
+            <h3 class="font-bold text-lg mb-1">CSV & JSON export</h3>
+            <p class="text-slate-500 text-sm">One-click export to CSV for spreadsheets and accounting tools, or grab structured JSON for developer pipelines.</p>
+          </div>
+        </div>
+        <div class="card-hover bg-white rounded-2xl p-7 border border-slate-100 shadow-sm flex gap-5">
+          <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-lg">🔁</div>
+          <div>
+            <h3 class="font-bold text-lg mb-1">Consistent structure</h3>
+            <p class="text-slate-500 text-sm">Every extraction returns the same JSON shape — perfect for building automations or feeding data downstream.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing" class="py-24 px-6">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold mb-4">Simple pricing</h2>
+        <p class="text-slate-500 text-lg">Start free. Upgrade when you need more.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <!-- Free -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-8">
+          <h3 class="font-bold text-lg mb-1">Free</h3>
+          <p class="text-slate-500 text-sm mb-5">Try it out</p>
+          <div class="text-4xl font-extrabold mb-1">$0</div>
+          <p class="text-slate-400 text-sm mb-8">forever</p>
+          <ul class="space-y-3 text-sm text-slate-600 mb-8">
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> 10 extractions / month</li>
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> CSV & JSON export</li>
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> Image support</li>
+            <li class="flex gap-2"><span class="text-slate-300">—</span> <span class="text-slate-400">Bulk upload</span></li>
+            <li class="flex gap-2"><span class="text-slate-300">—</span> <span class="text-slate-400">API access</span></li>
+          </ul>
+          <a href="/extract" class="block text-center border border-slate-200 hover:border-brand text-slate-700 hover:text-brand font-semibold py-3 rounded-xl transition-colors">
+            Get started free
+          </a>
+        </div>
+        <!-- Pro -->
+        <div class="bg-brand text-white rounded-2xl p-8 relative overflow-hidden shadow-xl shadow-indigo-200 scale-105">
+          <div class="absolute top-4 right-4 bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">Most popular</div>
+          <h3 class="font-bold text-lg mb-1">Pro</h3>
+          <p class="text-indigo-200 text-sm mb-5">For growing businesses</p>
+          <div class="text-4xl font-extrabold mb-1">$19</div>
+          <p class="text-indigo-300 text-sm mb-8">per month</p>
+          <ul class="space-y-3 text-sm text-white/90 mb-8">
+            <li class="flex gap-2"><span class="text-indigo-200">✓</span> 200 extractions / month</li>
+            <li class="flex gap-2"><span class="text-indigo-200">✓</span> CSV & JSON export</li>
+            <li class="flex gap-2"><span class="text-indigo-200">✓</span> Image support</li>
+            <li class="flex gap-2"><span class="text-indigo-200">✓</span> Bulk upload (up to 20)</li>
+            <li class="flex gap-2"><span class="text-indigo-200">—</span> <span class="text-white/60">API access</span></li>
+          </ul>
+          <a href="/extract" class="block text-center bg-white text-brand font-semibold py-3 rounded-xl hover:bg-indigo-50 transition-colors">
+            Start Pro trial
+          </a>
+        </div>
+        <!-- Business -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-8">
+          <h3 class="font-bold text-lg mb-1">Business</h3>
+          <p class="text-slate-500 text-sm mb-5">For teams & automation</p>
+          <div class="text-4xl font-extrabold mb-1">$49</div>
+          <p class="text-slate-400 text-sm mb-8">per month</p>
+          <ul class="space-y-3 text-sm text-slate-600 mb-8">
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> Unlimited extractions</li>
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> CSV & JSON export</li>
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> Image support</li>
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> Bulk upload (unlimited)</li>
+            <li class="flex gap-2"><span class="text-emerald-500">✓</span> REST API access</li>
+          </ul>
+          <a href="/extract" class="block text-center border border-slate-200 hover:border-brand text-slate-700 hover:text-brand font-semibold py-3 rounded-xl transition-colors">
+            Contact sales
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="bg-brand py-20 px-6">
+    <div class="max-w-2xl mx-auto text-center text-white">
+      <h2 class="text-4xl font-bold mb-4">Ready to stop typing invoice data?</h2>
+      <p class="text-indigo-200 text-lg mb-8">Your first 10 extractions are free. No credit card, no setup.</p>
+      <a href="/extract" class="inline-block bg-white text-brand hover:bg-indigo-50 font-bold px-10 py-4 rounded-xl text-lg transition-colors shadow-lg">
+        Extract your first invoice →
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-10 px-6">
+    <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm">
+      <div class="flex items-center gap-2 font-bold text-white">
+        <span class="w-6 h-6 rounded bg-brand flex items-center justify-center text-white text-xs font-black">AI</span>
+        InvoiceAI
+      </div>
+      <p class="text-slate-500">© 2024 InvoiceAI. Built with Claude AI.</p>
+      <div class="flex gap-6">
+        <a href="#" class="hover:text-white transition-colors">Privacy</a>
+        <a href="#" class="hover:text-white transition-colors">Terms</a>
+        <a href="mailto:hello@invoiceai.app" class="hover:text-white transition-colors">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
